@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Information Board TV - Kampus Ursulin</title>
+    <style>
+        :root {
+            --bg-dark: rgba(0, 0, 0, 0.85);
+            --neon-blue: #014d04;
+            --neon-pink: #02ec21fe;
+            --text-white: #ffffff;
+        }
+
+        /* Reset standar agar sangat ringan di RAM TV */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; overflow: hidden; }
+
+        body {
+            background: #000;
+            width: 100vw;
+            height: 100vh;
+            color: var(--text-white);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- LOGO --- */
+        .brand-logo {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 25px;
+            border-radius: 50px;
+            border-left: 4px solid var(--neon-blue);
+        }
+        .brand-logo img { width: 45px; height: auto; }
+        .brand-logo span { font-size: 1.4rem; font-weight: bold; letter-spacing: 1px; }
+
+        #fullscreen-btn {
+            position: absolute;
+            top: 25px;
+            right: 430px;
+            z-index: 101;
+            background: var(--bg-dark);
+            border: 2px solid var(--neon-blue);
+            color: white;
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+
+        /* --- LAYOUT FIX (Flexbox agar tidak berantakan di Tizen OS) --- */
+        .main-wrapper {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            height: calc(100vh - 80px);
+        }
+
+        #video-container {
+            flex: 1;
+            position: relative;
+            background: #111;
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid var(--neon-blue);
+        }
+
+        #video-background {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .right-panel {
+            width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        .header-info {
+            background: var(--bg-dark);
+            border-left: 5px solid var(--neon-blue);
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+        }
+
+        #clock { font-size: 3.5rem; font-weight: bold; line-height: 1; }
+        #date { font-size: 1.2rem; margin-top: 10px; }
+
+        .sidebar {
+            flex: 1;
+            background: var(--bg-dark);
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 5px solid var(--neon-pink);
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #444;
+            padding-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        .schedule-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 5px;
+            border-bottom: 1px solid #333;
+            font-size: 1.6rem;
+        }
+
+        /* Footer */
+        .footer {
+            height: 80px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            border-top: 3px solid var(--neon-blue);
+        }
+
+        #running-text {
+            font-size: 2rem;
+            color: var(--text-white);
+        }
+    </style>
+</head>
+<body>
+
+    <button id="fullscreen-btn">⛶ Fullscreen</button>
+
+    <div class="brand-logo">
+        <img src="logo.png" alt="Logo">
+        <span>KAMPUS URSULIN SANTO BERNARDUS</span>
+    </div>
+
+    <div class="main-wrapper">
+        <div id="video-container">
+            <video autoplay muted loop playsinline id="video-background">
+                <source src="background.mp4" type="video/mp4">
+            </video>
+        </div>
+
+        <div class="right-panel">
+            <div class="header-info">
+                <div id="clock">00:00:00</div>
+                <div id="date">Memuat Tanggal...</div>
+            </div>
+
+            <div class="sidebar">
+                <h2>INFO JAM PULANG</h2>
+                <div id="jam-pulang-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <marquee id="running-text" scrollamount="8">
+            Selamat Datang di Kampus Ursulin Santo Bernardus Madiun • Memuat informasi terbaru...
+        </marquee>
+    </div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwMKs6miw5mjnz27HpPG6w57TQ1O8GjHIN0h-GxM143JPp988bWmWBVGNDf_rMbF7ZK/exec';
+
+        // Fullscreen Logic
+        const fsBtn = document.getElementById('fullscreen-btn');
+        fsBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(e => {});
+                fsBtn.innerText = "Exit Fullscreen";
+            } else {
+                document.exitFullscreen();
+                fsBtn.innerText = "⛶ Fullscreen";
+            }
+        });
+
+        // Clock Update
+        function updateClock() {
+            const now = new Date();
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('clock').innerText = now.toLocaleTimeString('id-ID');
+            document.getElementById('date').innerText = now.toLocaleDateString('id-ID', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Data Fetching (Update setiap 60 detik agar tidak membebani browser TV)
+        async function fetchData() {
+            try {
+                const response = await fetch(SCRIPT_URL);
+                const data = await response.json();
+                const container = document.getElementById('jam-pulang-container');
+                container.innerHTML = '';
+                
+                if (data.jamPulang) {
+                    // Batasi 8 baris agar pas di layar TV
+                    data.jamPulang.slice(0, 8).forEach(item => {
+                        container.innerHTML += `
+                            <div class="schedule-item">
+                                <span>${item.kelas}</span>
+                                <span>${item.jam}</span>
+                            </div>`;
+                    });
+                }
+
+                const marquee = document.getElementById('running-text');
+                if (data.pesan && data.pesan.length > 0) {
+                    marquee.innerHTML = data.pesan.join(' &nbsp;&nbsp;&nbsp; • &nbsp;&nbsp;&nbsp; ');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+            }
+        }
+
+        fetchData();
+        setInterval(fetchData, 60000); 
+
+        // Klik layar otomatis fullscreen (Membantu navigasi remote TV)
+        document.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(e => {});
+            }
+        });
+    </script>
+</body>
+</html>
